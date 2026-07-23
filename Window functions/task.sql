@@ -42,7 +42,43 @@ from window_function.insurance_data) t
 where t.rank_by_bmi=1;
 
 -- Problem 8: Calculate the difference between the claimed amount of each patient and the claimed amount of the patient who has the highest BMI in their region.
+with cte as (
+select region,bmi,claim from (
+select *,
+dense_rank() over(partition by region order by bmi desc) as 'bmi_max'
+from window_function.insurance_data) t
+where t.bmi_max=1) 
+
+select PatientID,i.region,c.bmi,c.claim,c.claim-i.claim from window_function.insurance_data i
+join cte c
+on i.region=c.region;
+
 -- Problem 9: For each patient, calculate the difference in claim amount between the patient and the patient with the highest claim amount among patients with the same bmi and smoker status, within the same region. Return the result in descending order difference.
+with cte as (
+select * from (
+select PatientID,bmi,smoker,claim,
+dense_rank() over(partition by bmi,smoker order by claim desc) as 'high_claim'
+from window_function.insurance_data) t
+where t.high_claim=1)
+
+select i.PatientID,c.claim-i.claim from window_function.insurance_data i
+join cte c
+on i.smoker=c.smoker
+order by i.PatientID;
+
 -- Problem 10: For each patient, find the maximum BMI value among their next three records (ordered by age).
+select PatientID,age,bmi,
+max(bmi) over(order by age rows between current row and 3 following)
+from window_function.insurance_data;
+
 -- Problem 11: For each patient, find the rolling average of the last 2 claims.
+select PatientID,claim,
+avg(claim) over(order by PatientID rows between 1 preceding and current row)
+from window_function.insurance_data;
+
 -- Problem 12: Find the first claimed insurance value for male and female patients, within each region order the data by patient age in ascending order, and only include patients who are non-diabetic and have a bmi value between 25 and 30.
+select * from (
+select age,region,gender,
+first_value(claim) over(partition by gender,region order by age) as 'first_value'
+from window_function.insurance_data
+where diabetic='No' and bmi between 25 and 30)t;
