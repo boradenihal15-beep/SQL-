@@ -82,3 +82,60 @@ select age,region,gender,
 first_value(claim) over(partition by gender,region order by age) as 'first_value'
 from window_function.insurance_data
 where diabetic='No' and bmi between 25 and 30)t;
+
+-- Problem-13: For each condition, what is the average satisfaction level of drugs that are "On Label" vs "Off Label"?
+select distinct c.Condition,Indication,
+avg(Satisfaction) over(partition by c.Condition,Indication)
+from window_function.drug_clean c;
+
+-- Problem-14: For each drug type (RX, OTC, RX/OTC), what is the average ease of use and satisfaction level of drugs with a price above the median for their type?
+-- cte1 for row number
+with cte1 as (
+select*,
+row_number() over(partition by type order by Price) as'rn',
+count(*) over(partition by type) as 'total'
+from window_function.drug_clean),
+-- cte2 for median
+cte2 as (
+select type,avg(cte1.Price) as 'median' from cte1
+where cte1.rn in 
+(floor((cte1.total+1)/2),floor((cte1.total+2)/2))
+group by type)
+-- join main table and median table to get drugs of price above median
+select d.type,avg(d.EaseOfUse),avg(d.Satisfaction)
+from window_function.drug_clean d
+join cte2 c
+on d.type=c.type
+where d.Price>c.median
+group by d.Type;
+
+
+-- Problem 15: What is the cumulative distribution of EaseOfUse ratings for each drug type (RX, OTC, RX/OTC)? Show the results in descending order by drug type and cumulative distribution. (Use the built-in method and the manual method by calculating on your own. For the manual method, use the "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW" and see if you get the same results as the built-in method.)
+select *,
+cume_dist() over(partition by type order by EaseOfUse) as 'cum_dist'
+from window_function.drug_clean
+order by type desc ,cum_dist desc;
+
+-- Problem 16: What is the median satisfaction level for each medical condition? Show the results in descending order by median satisfaction level. (Don't repeat the same rows of your result.)
+-- ct1 for rownumber ad total
+with cte1 as(
+select*,
+row_number() over(partition by c.Condition order by Satisfaction) as 'rn',
+count(*) over(partition by c.Condition) as 'total' 
+from window_function.drug_clean c)
+-- cte2 for median
+select cte1.Condition,avg(cte1.Satisfaction) as 'median' from cte1
+where cte1.rn in 
+(floor((cte1.total+1)/2),floor((cte1.total+2)/2))
+group by cte1.Condition
+order by median desc
+;
+
+
+
+-- Problem 17: What is the running average of the price of drugs for each medical condition? Show the results in ascending order by medical condition and drug name.
+-- Problem 18: What is the percentage change in the number of reviews for each drug between the previous row and the current row? Show the results in descending order by percentage change.
+-- Problem 19: What is the percentage of total satisfaction level for each drug type (RX, OTC, RX/OTC)? Show the results in descending order by drug type and percentage of total satisfaction.
+-- Problem 20: What is the cumulative sum of effective ratings for each medical condition and drug form combination? Show the results in ascending order by medical condition, drug form and the name of the drug.
+-- Problem-21: What is the rank of the average ease of use for each drug type (RX, OTC, RX/OTC)? Show the results in descending order by rank and drug type.
+-- Problem-22: For each condition, what is the average effectiveness of the top 3 most reviewed drugs?
