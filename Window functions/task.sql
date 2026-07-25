@@ -1,4 +1,4 @@
--- For the problems use the Health Insurance Claim dataset. You can get the details as well as the dataset from here (https://www.kaggle.com/datasets/thedevastator/insurance-claim-analysis-demographic-and-health).
+-- For the problems use the Health Insurance Claim dataset. You can get the details as well as the dataset from here-(https://www.kaggle.com/datasets/thedevastator/insurance-claim-analysis-demographic-and-health).
 
 -- Problem 1: What are the top 5 patients who claimed the highest insurance amounts?
 select * from(
@@ -82,6 +82,8 @@ select age,region,gender,
 first_value(claim) over(partition by gender,region order by age) as 'first_value'
 from window_function.insurance_data
 where diabetic='No' and bmi between 25 and 30)t;
+
+-- For the next problems, you can get the dataset as well as the details [here]-(https://www.kaggle.com/datasets/thedevastator/drug-performance-evaluation?select=Drug_clean.csv) (Use the *cleaned* csv file).
 
 -- Problem-13: For each condition, what is the average satisfaction level of drugs that are "On Label" vs "Off Label"?
 select distinct c.Condition,Indication,
